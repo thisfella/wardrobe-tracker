@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wardrobe &amp; Outfit Tracker v5</title>
+  <title>Wardrobe &amp; Outfit Tracker v5.1</title>
   <!-- Mobile / PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1394,7 +1394,7 @@
     function renderHeaderMeta() {
       const owner = appState.ownerLabel.trim();
       const deviceName = DEVICE_LABELS[appState.deviceType] || "Other Mobile";
-      document.getElementById("headerTitle").textContent = owner ? `${owner}'s Wardrobe` : "Wardrobe v5";
+      document.getElementById("headerTitle").textContent = owner ? `${owner}'s Wardrobe` : "Wardrobe v5.1";
       document.getElementById("headerSubtitle").textContent = deviceName;
     }
 

@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wardrobe &amp; Outfit Tracker v5</title>
+  <!-- Mobile / PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Wardrobe v5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1a73e8" />
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --primary: #1a73e8;
+      --primary-light: #e8f0fe;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 12px;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --star: #f59e0b;
+      --star-bg: #fef3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text-main);
+    }
+
+    /* Outer shell: full-screen on mobile, centered preview frame on desktop */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100%;
+      width: 100%;
+    }
+
+    /* Desktop Device Simulator Bar (hidden on narrow mobile screens) */
+    .simulator-controls {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: #1f2937;
+      padding: 6px 10px;
+      border-radius: 999px;
+      margin: 10px 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .simulator-controls button {
+      background: transparent;
+      color: #d1d5db;
+      border: 1px solid #374151;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 2px 4px;
+    }
+
+    .simulator-controls button.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Main App Viewport */
+    .device-frame {
+      background: var(--bg);
+      width: 100%;
+      height: 100vh;
+      height: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        background-color: #111827;
+      }
+      .simulator-controls {
+        display: flex;
+      }
+      .device-frame {
+        max-width: 412px;
+        height: 820px;
+        min-height: 0;
+        border-radius: 34px;
+        border: 9px solid #2d3748;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        margin-bottom: 16px;
+        transition: max-width 0.25s ease, height 0.25s ease;
+      }
+      .device-frame.preset-iphone-5s {
+        max-width: 320px;
+        height: 568px;
+        border-radius: 26px;
+        border-width: 7px;
+      }
+      .device-frame.preset-samsung-s20 {
+        max-width: 360px;
+        height: 800px;
+        border-radius: 28px;
+        border-width: 8px;
+      }
+      .device-frame.preset-desktop {
+        max-width: 960px;
+        height: 820px;
+        border-radius: 16px;
+        border-width: 6px;
+      }
+      .device-frame.preset-other-mobile {
+        max-width: 390px;
+        height: 812px;
+      }
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-block {
+      min-width: 0;
+      padding-right: 8px;
+    }
+
+    .app-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .header-actions > button {
+      margin-left: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 6px 2px;
+      margin: 0 2px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .nav-tab.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      margin-left: 4px;
+    }
+
+    /* Weather / Season Filter Strip */
+    .filter-strip {
+      background: var(--surface);
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+
+    .weather-pill {
+      padding: 4px 10px;
+      margin-right: 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .weather-pill.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+
+    .retired-toggle-pill {
+      margin-left: auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px dashed #9ca3af;
+      background: #ffffff;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .retired-toggle-pill.active {
+      background: #f3f4f6;
+      border-style: solid;
+      border-color: #4b5563;
+      color: #111827;
+    }
+
+    /* Category Scroll Bar */
+    .category-bar {
+      background: var(--surface);
+      display: flex;
+      padding: 7px 10px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      padding: 5px 11px;
+      margin-right: 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cat-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .cat-pill.fav-pill.active {
+      background: var(--star);
+      color: #ffffff;
+    }
+
+    /* Scrollable View Containers */
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      flex-grow: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* Photo Grid (classic grid with margin fallback feel) */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      grid-gap: 10px;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .clothing-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .clothing-card.selected {
+      border-color: var(--primary);
+      background: #f0f7ff;
+    }
+
+    .clothing-card.is-retired {
+      border-style: dashed;
+      border-color: #9ca3af;
+    }
+
+    .card-top-left {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      display: flex;
+      align-items: center;
+      z-index: 3;
+    }
+
+    .history-dot {
+      background: rgba(17, 24, 39, 0.78);
+      color: #ffffff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+
+    .fav-btn {
+      position: absolute;
+      bottom: 42px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: rgba(255, 255, 255, 0.92);
+      color: #9ca3af;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+    }
+
+    .fav-btn.active {
+      color: var(--star);
+      background: var(--star-bg);
+      border-color: #fcd34d;
+    }
+
+    .select-check {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: transparent;
+      z-index: 3;
+    }
+
+    .clothing-card.selected .select-check {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Classic aspect-ratio-safe box for iOS 12 / iPhone 5s */
+    .photo-box {
+      position: relative;
+      width: 100%;
+      padding-bottom: 100%;
+      overflow: hidden;
+    }
+
+    .photo-box.wide {
+      padding-bottom: 72%;
+    }
+
+    .photo-box-inner {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+
+    .photo-box-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-info {
+      padding: 6px 8px;
+    }
+
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .retired-chip {
+      display: inline-block;
+      background: #e5e7eb;
+      color: #374151;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+
+    /* Toolbar & Cards */
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .view-toggle {
+      display: flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .input-row > * {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .input-row > *:not(:last-child) {
+      margin-right: 6px;
+    }
+
+    .input-row input,
+    .input-row select,
+    .full-input {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      background: var(--bg);
+      width: 100%;
+      color: var(--text-main);
+    }
+
+    /* Outfit Display Layouts */
+    .outfit-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-gap: 8px;
+      gap: 8px;
+    }
+
+    .outfit-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .outfit-list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+    }
+
+    .list-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+      margin-right: 8px;
+    }
+
+    .list-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .remove-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-left: 6px;
+    }
+
+    /* Wizard Progress */
+    .wizard-header {
+      background: var(--surface);
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .wizard-steps {
+      display: flex;
+      margin-bottom: 6px;
+    }
+
+    .step-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+
+    .step-bar:last-child {
+      margin-right: 0;
+    }
+
+    .step-bar.done {
+      background: var(--primary);
+    }
+
+    .wizard-nav {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 10px;
+      margin-top: auto;
+    }
+
+    /* Calendar / History Log */
+    .log-entry {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .log-tag {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-left: 6px;
+    }
+
+    .mini-thumbs {
+      display: flex;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 0 4px 0;
+    }
+
+    .mini-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      overflow: hidden;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+
+    .mini-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Top Lists View */
+    .top-cat-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .top-cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-item-row {
+      display: flex;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .top-item-row:last-child {
+      border-bottom: none;
+    }
+
+    .top-rank {
+      width: 22px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--star);
+      flex-shrink: 0;
+    }
+
+    /* Modal Sheet (iOS 12 compatible: no inset shorthand) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      background: rgba(17, 24, 39, 0.65);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    @media (min-width: 640px) {
+      .modal-overlay {
+        position: absolute;
+      }
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-height: 88%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 16px;
+    }
+
+    .modal-sheet h2 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .section-divider {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-top: 14px;
+      margin-bottom: 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .storage-meter {
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .storage-warning {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .notice-banner {
+      background: var(--primary-light);
+      color: #1e40af;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    .notice-banner.error {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .notice-banner.show {
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* Compact iPhone 5s adjustments */
+    .device-frame.preset-iphone-5s header {
+      padding: 7px 9px;
+    }
+    .device-frame.preset-iphone-5s .app-title {
+      font-size: 13.5px;
+    }
+    .device-frame.preset-iphone-5s .nav-tab {
+      font-size: 10.5px;
+      padding: 5px 1px;
+    }
+    .device-frame.preset-iphone-5s .view-panel {
+      padding: 8px;
+    }
+    .device-frame.preset-iphone-5s .photo-grid {
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      grid-gap: 8px;
+      gap: 8px;
+    }
+    .device-frame.preset-iphone-5s .fav-btn {
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Preview Switcher (hidden automatically on real mobile viewports) -->
+    <div class="simulator-controls" id="simulatorBar">
+      <button id="sim-pixel-10-pro" onclick="applyDevicePreset('pixel-10-pro', true)">Pixel 10 Pro</button>
+      <button id="sim-samsung-s20" onclick="applyDevicePreset('samsung-s20', true)">Samsung S20</button>
+      <button id="sim-iphone-5s" onclick="applyDevicePreset('iphone-5s', true)">iPhone 5s</button>
+      <button id="sim-desktop" onclick="applyDevicePreset('desktop', true)">Desktop</button>
+    </div>
+
+    <!-- Main App Viewport -->
+    <div id="deviceFrame" class="device-frame preset-pixel-10-pro">
+      <header>
+        <div class="brand-block">
+          <div class="app-title" id="headerTitle">Wardrobe v5</div>
+          <div class="app-subtitle" id="headerSubtitle">Pixel 10 Pro</div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" title="Settings &amp; Backup" onclick="openSettingsModal()">&#9881;&#65039;</button>
+          <button class="primary-btn" onclick="openAddModal()">+ Item</button>
+        </div>
+      </header>
+
+      <!-- Inline Toast / Status Banner (replaces alert()) -->
+      <div id="statusBanner" class="notice-banner" style="margin:6px 10px 0 10px;"></div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button id="tab-closet" class="nav-tab active" onclick="switchTab('closet')">Closet</button>
+        <button id="tab-wizard" class="nav-tab" onclick="switchTab('wizard')">&#129668; Wizard</button>
+        <button id="tab-outfit" class="nav-tab" onclick="switchTab('outfit')">
+          Outfit <span class="badge" id="outfitBadge">0</span>
+        </button>
+        <button id="tab-toplists" class="nav-tab" onclick="switchTab('toplists')">&#9733; Top</button>
+        <button id="tab-history" class="nav-tab" onclick="switchTab('history')">&#128197; Log</button>
+      </nav>
+
+      <!-- Season / Weather Filter Strip -->
+      <div class="filter-strip" id="weatherStrip">
+        <button class="weather-pill active" data-weather="All">All Weather</button>
+        <button class="weather-pill" data-weather="Cold">&#10052;&#65039; Cold</button>
+        <button class="weather-pill" data-weather="Mild">&#127780;&#65039; Mild</button>
+        <button class="weather-pill" data-weather="Hot">&#9728;&#65039; Hot</button>
+        <button id="showRetiredBtn" class="retired-toggle-pill" onclick="toggleShowRetired()">Show Retired</button>
+      </div>
+
+      <!-- 1. CLOSET TAB -->
+      <nav class="category-bar" id="categoryBar"></nav>
+      <main class="view-panel active" id="panel-closet">
+        <div class="photo-grid" id="closetGrid"></div>
+      </main>
+
+      <!-- 2. TOP-TO-BOTTOM WIZARD TAB -->
+      <section class="view-panel" id="panel-wizard">
+        <div class="wizard-header">
+          <div class="wizard-steps" id="wizardStepsBar"></div>
+          <div class="row-between">
+            <div>
+              <strong id="wizardStepTitle" style="font-size:14px;">Step 1: Top &amp; Layers</strong>
+              <div id="wizardStepDesc" style="font-size:11px;color:var(--text-muted);">Pick shirts, sweaters, or jackets</div>
+            </div>
+            <span id="wizardStepCount" style="font-size:11px;font-weight:700;color:var(--primary);">1 / 3</span>
+          </div>
+        </div>
+
+        <div class="photo-grid" id="wizardGrid" style="flex-grow:1;"></div>
+
+        <div class="wizard-nav">
+          <button class="icon-btn" id="wizPrevBtn" onclick="wizardStep(-1)">&larr; Back</button>
+          <button class="primary-btn" id="wizNextBtn" onclick="wizardStep(1)">Next &rarr;</button>
+        </div>
+      </section>
+
+      <!-- 3. CURRENT OUTFIT TAB -->
+      <section class="view-panel" id="panel-outfit">
+        <div class="card-box">
+          <div class="row-between">
+            <div class="view-toggle">
+              <button id="view-photos-btn" class="active" onclick="setOutfitDisplay('photos')">&#128444;&#65039; Photos</button>
+              <button id="view-list-btn" onclick="setOutfitDisplay('list')">&#128203; List</button>
+            </div>
+            <button onclick="clearOutfit()" style="background:none;border:none;color:var(--danger);font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
+          </div>
+
+          <div class="input-row">
+            <input type="date" id="outfitDateInput" />
+            <select id="outfitContextInput">
+              <option value="School / Work">School / Work</option>
+              <option value="Around the House">Around the House</option>
+              <option value="Sleep / Lounging">Sleep / Lounging</option>
+              <option value="Sports / Outdoors">Sports / Outdoors</option>
+              <option value="Going Out">Going Out</option>
+            </select>
+          </div>
+          <div class="input-row">
+            <input type="text" id="outfitNameInput" placeholder="Outfit name (e.g., Rainy Commute)" />
+            <button class="primary-btn" style="flex:0 0 auto;white-space:nowrap;" onclick="saveCurrentOutfit()">Save Outfit</button>
+          </div>
+        </div>
+
+        <div id="outfitContainer"></div>
+      </section>
+
+      <!-- 4. TOP FAVOURITES LISTS TAB -->
+      <section class="view-panel" id="panel-toplists">
+        <div class="card-box">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:13px;">&#9733; Top Favourites by Category</strong>
+              <div style="font-size:11px;color:var(--text-muted);">Tap the star on any item to feature it here</div>
+            </div>
+            <div class="view-toggle">
+              <button id="top-cap-5" class="active" onclick="setTopListCap(5)">Top 5</button>
+              <button id="top-cap-10" onclick="setTopListCap(10)">Top 10</button>
+            </div>
+          </div>
+        </div>
+        <div id="topListsContainer"></div>
+      </section>
+
+      <!-- 5. CALENDAR & HISTORY LOG TAB -->
+      <section class="view-panel" id="panel-history">
+        <div class="card-box">
+          <div class="row-between">
+            <strong style="font-size:13px;">Filter by Date or Outfit Name</strong>
+            <button class="icon-btn" onclick="resetHistoryFilter()">Show All</button>
+          </div>
+          <div class="input-row">
+            <input type="date" id="historyDateFilter" onchange="renderHistory()" />
+            <input type="text" id="historySearchFilter" placeholder="Search name or context..." oninput="renderHistory()" />
+          </div>
+        </div>
+        <div id="historyContainer"></div>
+      </section>
+
+      <!-- MODAL: ADD CLOTHING ITEM -->
+      <div class="modal-overlay" id="addModal">
+        <div class="modal-sheet">
+          <h2>Add New Item</h2>
+          <div class="form-group">
+            <label>Photo (Auto-compressed to compact JPEG)</label>
+            <input type="file" id="photoInput" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <label>Item Name</label>
+            <input type="text" id="itemNameInput" class="full-input" placeholder="e.g., Wool Scarf, Navy Trousers" />
+          </div>
+          <div class="input-row" style="margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Category</label>
+              <select id="categoryInput">
+                <option value="Shirts">Shirts</option>
+                <option value="Trousers">Trousers</option>
+                <option value="Jackets">Jackets</option>
+                <option value="Underwear">Underwear</option>
+                <option value="Socks">Socks</option>
+                <option value="Shoes">Shoes</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Season / Weather</label>
+              <select id="weatherInput">
+                <option value="All">All Year</option>
+                <option value="Cold">&#10052;&#65039; Cold</option>
+                <option value="Mild">&#127780;&#65039; Mild</option>
+                <option value="Hot">&#9728;&#65039; Hot</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-row" style="margin-bottom:10px;">
+            <span><strong>&#9733; Mark as Favourite</strong></span>
+            <input type="checkbox" id="addFavouriteInput" />
+          </label>
+          <div class="input-row">
+            <button class="icon-btn" style="padding:9px;" onclick="closeModal('addModal')">Cancel</button>
+            <button class="primary-btn" id="saveItemBtn" style="padding:9px;" onclick="addClothingItem()">Save Item</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: EDIT / RETIRE ITEM -->
+      <div class="modal-overlay" id="editModal">
+        <div class="modal-sheet">
+          <div class="row-between" style="margin-bottom:8px;">
+            <h2 style="margin-bottom:0;">Edit / Manage Item</h2>
+            <button class="icon-btn" onclick="closeModal('editModal')">Close</button>
+          </div>
+          <input type="hidden" id="editItemId" />
+          <div class="form-group">
+            <label>Item Name</label>
+            <input type="text" id="editItemName" class="full-input" />
+          </div>
+          <div class="input-row" style="margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Category</label>
+              <select id="editItemCategory">
+                <option value="Shirts">Shirts</option>
+                <option value="Trousers">Trousers</option>
+                <option value="Jackets">Jackets</option>
+                <option value="Underwear">Underwear</option>
+                <option value="Socks">Socks</option>
+                <option value="Shoes">Shoes</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Season / Weather</label>
+              <select id="editItemWeather">
+                <option value="All">All Year</option>
+                <option value="Cold">&#10052;&#65039; Cold</option>
+                <option value="Mild">&#127780;&#65039; Mild</option>
+                <option value="Hot">&#9728;&#65039; Hot</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-row" style="margin-bottom:8px;">
+            <span><strong>&#9733; Favourite Item</strong></span>
+            <input type="checkbox" id="editItemFavourite" />
+          </label>
+
+          <div class="section-divider">Item Status</div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="editItemStatus" class="full-input" onchange="toggleRetiredFields()">
+              <option value="active">Active (Available in Closet &amp; Wizard)</option>
+              <option value="retired">Retired (Hidden from new selections)</option>
+            </select>
+          </div>
+          <div id="retiredFieldsWrap" style="display:none;">
+            <div class="form-group">
+              <label>Reason for Retiring</label>
+              <select id="editRetiredReason" class="full-input">
+                <option value="Wore out">Wore out</option>
+                <option value="Outgrew">Outgrew</option>
+                <option value="Lost">Lost</option>
+                <option value="Donated / Gave away">Donated / Gave away</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Retired Date</label>
+              <input type="date" id="editRetiredDate" class="full-input" />
+            </div>
+            <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">
+              Retired items remain <strong>full-color and visible</strong> in past saved outfits so your history stays accurate.
+            </p>
+          </div>
+
+          <div class="input-row">
+            <button class="icon-btn" style="padding:9px;" onclick="closeModal('editModal')">Cancel</button>
+            <button class="primary-btn" style="padding:9px;" onclick="saveItemEdits()">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: SETTINGS, DEVICE SETUP & BACKUP -->
+      <div class="modal-overlay" id="settingsModal">
+        <div class="modal-sheet">
+          <div class="row-between" style="margin-bottom:6px;">
+            <h2 style="margin-bottom:0;">Settings &amp; Backup</h2>
+            <button class="primary-btn" onclick="closeModal('settingsModal')">Done</button>
+          </div>
+
+          <div class="section-divider">Device &amp; Owner Setup</div>
+          <div class="form-group">
+            <label>Device Type / Preset</label>
+            <select id="settingsDeviceType" class="full-input" onchange="updateDeviceSetup()">
+              <option value="pixel-10-pro">Pixel 10 Pro</option>
+              <option value="samsung-s20">Samsung S20</option>
+              <option value="iphone-5s">iPhone 5s</option>
+              <option value="other-mobile">Other Mobile</option>
+              <option value="desktop">Desktop</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Wardrobe Owner Label (saved in JSON backup metadata)</label>
+            <input type="text" id="settingsOwnerLabel" class="full-input" placeholder="e.g., Dad, Son, Wife" onchange="updateDeviceSetup()" />
+          </div>
+
+          <div class="section-divider">Transfer &amp; Backup (JSON)</div>
+          <p style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+            Export this wardrobe (including owner label, device type, compressed photos, retired items, and outfit logs) for safe backup or future desktop import.
+          </p>
+          <div class="input-row">
+            <button class="icon-btn" style="padding:8px;" onclick="exportJSON()">&#11015;&#65039; Export Backup</button>
+            <button class="icon-btn" style="padding:8px;" onclick="document.getElementById('importFileInput').click()">&#11014;&#65039; Import Backup</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+          </div>
+          <div class="storage-meter">
+            <span>Browser Storage Used:</span>
+            <strong id="storageUsedText">0 KB</strong>
+          </div>
+          <div id="storageWarning" class="storage-warning">
+            Storage is getting full (&gt;3500 KB). Please export a JSON backup to avoid losing photos on Safari/iOS.
+          </div>
+
+          <div class="section-divider">Single-Item Swap Rules</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">
+            When ON, picking a new item automatically replaces the previously selected item in that category.
+          </p>
+          <div id="swapSettingsList"></div>
+        </div>
+      </div>
+
+      <!-- MODAL: ITEM WEAR HISTORY -->
+      <div class="modal-overlay" id="itemHistoryModal">
+        <div class="modal-sheet">
+          <div class="row-between" style="margin-bottom:8px;">
+            <h2 id="itemHistoryTitle" style="margin-bottom:0;">Item History</h2>
+            <div style="display:flex;align-items:center;">
+              <button class="icon-btn" id="historyEditItemBtn" style="margin-right:6px;">Edit</button>
+              <button class="icon-btn" onclick="closeModal('itemHistoryModal')">Close</button>
+            </div>
+          </div>
+          <div id="itemHistoryStatusNote" style="margin-bottom:8px;"></div>
+          <div id="itemHistoryContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "wardrobe_app_v5_single";
+    const ALL_CATEGORIES = ["Shirts", "Trousers", "Jackets", "Underwear", "Socks", "Shoes", "Accessories"];
+
+    const DEVICE_LABELS = {
+      "pixel-10-pro": "Pixel 10 Pro",
+      "samsung-s20": "Samsung S20",
+      "iphone-5s": "iPhone 5s",
+      "other-mobile": "Other Mobile",
+      "desktop": "Desktop"
+    };
+
+    const defaultSwapRules = () => ({
+      Shirts: false,
+      Trousers: true,
+      Jackets: false,
+      Underwear: true,
+      Socks: true,
+      Shoes: true,
+      Accessories: false
+    });
+
+    // JST-safe local YYYY-MM-DD formatter (avoids UTC offset bugs with valueAsDate)
+    function getLocalTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // HTML escaping helper for all user-supplied strings rendered in innerHTML
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Initial seed data (single-profile, includes favourites & 1 retired item in history)
+    const initialState = {
+      version: 5,
+      deviceType: "pixel-10-pro",
+      ownerLabel: "",
+      swapRules: defaultSwapRules(),
+      topListCap: 5,
+      items: [
+        { id: 1, name: "White Cotton Tee", category: "Shirts", weather: "All", emoji: "👕", bg: "#dbeafe", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 2, name: "Flannel Overshirt", category: "Shirts", weather: "Cold", emoji: "👔", bg: "#fee2e2", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 3, name: "Linen Short-Sleeve", category: "Shirts", weather: "Hot", emoji: "👕", bg: "#fef9c3", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 4, name: "Slim Chino Trousers", category: "Trousers", weather: "Mild", emoji: "👖", bg: "#fef3c7", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 5, name: "Heavy Denim Jeans", category: "Trousers", weather: "Cold", emoji: "👖", bg: "#dbeafe", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 6, name: "Waterproof Rain Shell", category: "Jackets", weather: "Mild", emoji: "🧥", bg: "#d1fae5", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 7, name: "Winter Puffer Parka", category: "Jackets", weather: "Cold", emoji: "🧥", bg: "#e0e7ff", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 8, name: "Cotton Boxer Briefs", category: "Underwear", weather: "All", emoji: "🩲", bg: "#f3e8ff", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 9, name: "Crew Athletic Socks", category: "Socks", weather: "All", emoji: "🧦", bg: "#ffedd5", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 10, name: "Daily Running Sneakers", category: "Shoes", weather: "All", emoji: "👟", bg: "#dcfce7", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 11, name: "Winter Leather Boots", category: "Shoes", weather: "Cold", emoji: "🥾", bg: "#fde68a", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 12, name: "Everyday Wristwatch", category: "Accessories", weather: "All", emoji: "⌚", bg: "#e5e7eb", favourite: true, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 13, name: "Reading Glasses", category: "Accessories", weather: "All", emoji: "👓", bg: "#f3f4f6", favourite: false, status: "active", retiredReason: "", retiredDate: "" },
+        { id: 14, name: "Old Knit Scarf", category: "Accessories", weather: "Cold", emoji: "🧣", bg: "#fee2e2", favourite: false, status: "retired", retiredReason: "Wore out", retiredDate: "2026-12-20" }
+      ],
+      savedOutfits: [
+        {
+          id: 101,
+          date: "2026-12-18",
+          context: "School / Work",
+          name: "Cold Commute Combo",
+          itemIds: [1, 2, 5, 7, 9, 11, 12, 14]
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(initialState));
+        const parsed = JSON.parse(raw);
+        return normalizeState(parsed);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(initialState));
+      }
+    }
+
+    function normalizeState(parsed) {
+      const s = parsed || {};
+      return {
+        version: 5,
+        deviceType: DEVICE_LABELS[s.deviceType] ? s.deviceType : "pixel-10-pro",
+        ownerLabel: typeof s.ownerLabel === "string" ? s.ownerLabel : "",
+        swapRules: Object.assign(defaultSwapRules(), s.swapRules || {}),
+        topListCap: s.topListCap === 10 ? 10 : 5,
+        items: Array.isArray(s.items) ? s.items.map(it => ({
+          id: it.id,
+          name: String(it.name || "Unnamed Item"),
+          category: ALL_CATEGORIES.indexOf(it.category) !== -1 ? it.category : "Shirts",
+          weather: it.weather || "All",
+          emoji: it.emoji || "👕",
+          bg: it.bg || "#e0f2fe",
+          imageUrl: it.imageUrl || null,
+          favourite: Boolean(it.favourite),
+          status: it.status === "retired" ? "retired" : "active",
+          retiredReason: it.retiredReason || "",
+          retiredDate: it.retiredDate || ""
+        })) : [],
+        savedOutfits: Array.isArray(s.savedOutfits) ? s.savedOutfits : []
+      };
+    }
+
+    let appState = loadState();
+    let selectedIds = new Set();
+    let activeTab = "closet";
+    let activeCategory = "All";
+    let activeWeather = "All";
+    let showRetired = false;
+    let outfitDisplay = "photos";
+    let wizardIndex = 0;
+    let bannerTimer = null;
+
+    const WIZARD_STEPS = [
+      { title: "Step 1: Top & Layers", desc: "Pick shirts, sweaters, or jackets", categories: ["Shirts", "Jackets"] },
+      { title: "Step 2: Bottoms & Footwear", desc: "Pick trousers, underwear, socks & shoes", categories: ["Trousers", "Underwear", "Socks", "Shoes"] },
+      { title: "Step 3: Accessories", desc: "Watch, cap, glasses, scarf, or gloves", categories: ["Accessories"] }
+    ];
+
+    // Non-blocking status banner (replaces alert())
+    function showNotice(message, isError) {
+      const el = document.getElementById("statusBanner");
+      el.textContent = message;
+      el.className = "notice-banner show" + (isError ? " error" : "");
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        el.className = "notice-banner";
+      }, 3200);
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showNotice("Storage is full! Export a JSON backup from Settings.", true);
+      }
+    }
+
+    // Device & Owner header + Desktop preview preset
+    function renderHeaderMeta() {
+      const owner = appState.ownerLabel.trim();
+      const deviceName = DEVICE_LABELS[appState.deviceType] || "Other Mobile";
+      document.getElementById("headerTitle").textContent = owner ? `${owner}'s Wardrobe` : "Wardrobe v5";
+      document.getElementById("headerSubtitle").textContent = deviceName;
+    }
+
+    function applyDevicePreset(preset, saveChoice) {
+      const frame = document.getElementById("deviceFrame");
+      frame.className = `device-frame preset-${preset}`;
+
+      const simIds = ["pixel-10-pro", "samsung-s20", "iphone-5s", "desktop"];
+      simIds.forEach(id => {
+        const btn = document.getElementById("sim-" + id);
+        if (btn) btn.classList.toggle("active", id === preset);
+      });
+
+      if (saveChoice) {
+        appState.deviceType = preset;
+        persist();
+        renderHeaderMeta();
+        const sel = document.getElementById("settingsDeviceType");
+        if (sel) sel.value = preset;
+      }
+    }
+
+    function updateDeviceSetup() {
+      const deviceType = document.getElementById("settingsDeviceType").value;
+      const ownerLabel = document.getElementById("settingsOwnerLabel").value.trim();
+      appState.deviceType = deviceType;
+      appState.ownerLabel = ownerLabel;
+      persist();
+      renderHeaderMeta();
+      applyDevicePreset(deviceType, false);
+    }
+
+    // Automatic client-side photo compression (~360px max, quality 0.72)
+    function compressImageFile(file, maxDimension, quality) {
+      const maxDim = maxDimension || 360;
+      const q = quality || 0.72;
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const img = new Image();
+          img.onload = function () {
+            let width = img.width;
+            let height = img.height;
+            if (width > height) {
+              if (width > maxDim) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              }
+            } else {
+              if (height > maxDim) {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", q));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // JSON Export / Import Backup with metadata & validation
+    function exportJSON() {
+      const payload = {
+        version: 5,
+        exportedAt: new Date().toISOString(),
+        deviceType: appState.deviceType,
+        ownerLabel: appState.ownerLabel,
+        swapRules: appState.swapRules,
+        topListCap: appState.topListCap,
+        items: appState.items,
+        savedOutfits: appState.savedOutfits
+      };
+      const dataStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const ownerSlug = appState.ownerLabel.trim()
+        ? "-" + appState.ownerLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")
+        : "";
+      a.href = url;
+      a.download = `wardrobe-v5${ownerSlug}-${getLocalTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showNotice("Backup exported successfully.");
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.savedOutfits)) {
+            throw new Error("Backup must contain valid 'items' and 'savedOutfits' arrays.");
+          }
+          if (!parsed.swapRules || typeof parsed.swapRules !== "object") {
+            throw new Error("Backup is missing 'swapRules'.");
+          }
+          if (parsed.deviceType && !DEVICE_LABELS[parsed.deviceType]) {
+            parsed.deviceType = "other-mobile";
+          }
+          appState = normalizeState(parsed);
+          selectedIds.clear();
+          persist();
+          renderHeaderMeta();
+          applyDevicePreset(appState.deviceType, false);
+          renderSettingsModalContent();
+          buildCategoryBar();
+          updateBadge();
+          renderCurrentTab();
+          showNotice("Backup restored successfully!");
+        } catch (err) {
+          showNotice("Import failed: " + err.message, true);
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function calculateStorageKB() {
+      const raw = localStorage.getItem(STORAGE_KEY) || "";
+      return Math.round((raw.length * 2) / 1024);
+    }
+
+    // Core Selection & Filtering
+    function getWeatherEmoji(w) {
+      if (w === "Cold") return "❄️";
+      if (w === "Hot") return "☀️";
+      if (w === "Mild") return "🌤️";
+      return "🔄";
+    }
+
+    function matchesWeather(item) {
+      if (activeWeather === "All") return true;
+      return item.weather === activeWeather || item.weather === "All";
+    }
+
+    function toggleSelect(id) {
+      const targetItem = appState.items.find(i => i.id === id);
+      if (!targetItem) return;
+      if (targetItem.status === "retired") {
+        openEditModal(id);
+        return;
+      }
+
+      if (selectedIds.has(id)) {
+        selectedIds.delete(id);
+      } else {
+        if (appState.swapRules[targetItem.category]) {
+          appState.items.forEach(item => {
+            if (item.category === targetItem.category) {
+              selectedIds.delete(item.id);
+            }
+          });
+        }
+        selectedIds.add(id);
+      }
+      updateBadge();
+      renderCurrentTab();
+    }
+
+    function toggleFavourite(id) {
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+      item.favourite = !item.favourite;
+      persist();
+      renderCurrentTab();
+    }
+
+    function toggleShowRetired() {
+      showRetired = !showRetired;
+      document.getElementById("showRetiredBtn").classList.toggle("active", showRetired);
+      renderCloset();
+    }
+
+    function updateBadge() {
+      document.getElementById("outfitBadge").textContent = selectedIds.size;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tab}`).classList.add("active");
+
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`panel-${tab}`).classList.add("active");
+
+      document.getElementById("categoryBar").style.display = (tab === "closet") ? "flex" : "none";
+      document.getElementById("weatherStrip").style.display = (tab === "closet" || tab === "wizard") ? "flex" : "none";
+      document.getElementById("showRetiredBtn").style.display = (tab === "closet") ? "inline-block" : "none";
+
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      if (activeTab === "closet") renderCloset();
+      if (activeTab === "wizard") renderWizard();
+      if (activeTab === "outfit") renderOutfit();
+      if (activeTab === "toplists") renderTopLists();
+      if (activeTab === "history") renderHistory();
+    }
+
+    document.getElementById("weatherStrip").addEventListener("click", function (e) {
+      if (!e.target.classList.contains("weather-pill")) return;
+      document.querySelectorAll(".weather-pill").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      activeWeather = e.target.dataset.weather;
+      renderCurrentTab();
+    });
+
+    function buildCategoryBar() {
+      const bar = document.getElementById("categoryBar");
+      const cats = ["All", "Favourites", ...ALL_CATEGORIES];
+      bar.innerHTML = cats.map(c => {
+        const label = c === "Favourites" ? "★ Favourites" : c;
+        const extraClass = c === "Favourites" ? " fav-pill" : "";
+        return `<button class="cat-pill${extraClass} ${c === activeCategory ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+      }).join("");
+    }
+
+    document.getElementById("categoryBar").addEventListener("click", function (e) {
+      if (!e.target.classList.contains("cat-pill")) return;
+      activeCategory = e.target.dataset.cat;
+      buildCategoryBar();
+      renderCloset();
+    });
+
+    function createClothingCard(item) {
+      const isSelected = selectedIds.has(item.id);
+      const isRetired = item.status === "retired";
+      const wearCount = appState.savedOutfits.filter(o => o.itemIds.indexOf(item.id) !== -1).length;
+
+      const card = document.createElement("div");
+      card.className = `clothing-card${isSelected ? " selected" : ""}${isRetired ? " is-retired" : ""}`;
+      card.onclick = function () { toggleSelect(item.id); };
+
+      const mediaHTML = item.imageUrl
+        ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+        : `<span>${escapeHtml(item.emoji)}</span>`;
+
+      const retiredChip = isRetired
+        ? `<div class="retired-chip">Retired: ${escapeHtml(item.retiredReason || "Archived")}</div>`
+        : "";
+
+      card.innerHTML = `
+        <div class="card-top-left">
+          <button class="history-dot" title="View history / edit" onclick="event.stopPropagation(); openItemHistory(${item.id})">&#128339; ${wearCount}</button>
+        </div>
+        ${isRetired ? "" : `<div class="select-check">&#10003;</div>`}
+        <button class="fav-btn${item.favourite ? " active" : ""}" title="Toggle Favourite" onclick="event.stopPropagation(); toggleFavourite(${item.id})">${item.favourite ? "★" : "☆"}</button>
+        <div class="photo-box" style="background-color:${escapeHtml(item.bg)};">
+          <div class="photo-box-inner">${mediaHTML}</div>
+        </div>
+        <div class="card-info">
+          <div class="card-title">${escapeHtml(item.name)}</div>
+          <div class="card-meta">
+            <span>${escapeHtml(item.category)}</span>
+            <span>${getWeatherEmoji(item.weather)}</span>
+          </div>
+          ${retiredChip}
+        </div>
+      `;
+      return card;
+    }
+
+    // 1. CLOSET
+    function renderCloset() {
+      const grid = document.getElementById("closetGrid");
+      grid.innerHTML = "";
+
+      const filtered = appState.items.filter(item => {
+        if (!showRetired && item.status === "retired") return false;
+        const catMatch =
+          activeCategory === "All" ||
+          (activeCategory === "Favourites" && item.favourite) ||
+          item.category === activeCategory;
+        return catMatch && matchesWeather(item);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No items match this filter.<br/>Tap <strong>+ Item</strong> to add clothes or toggle <strong>Show Retired</strong>.</div>`;
+        return;
+      }
+      filtered.forEach(item => grid.appendChild(createClothingCard(item)));
+    }
+
+    // 2. WIZARD (always hides retired items)
+    function renderWizard() {
+      const step = WIZARD_STEPS[wizardIndex];
+      document.getElementById("wizardStepTitle").textContent = step.title;
+      document.getElementById("wizardStepDesc").textContent = step.desc;
+      document.getElementById("wizardStepCount").textContent = `${wizardIndex + 1} / ${WIZARD_STEPS.length}`;
+
+      document.getElementById("wizardStepsBar").innerHTML = WIZARD_STEPS.map((_, idx) =>
+        `<div class="step-bar ${idx <= wizardIndex ? "done" : ""}"></div>`
+      ).join("");
+
+      document.getElementById("wizPrevBtn").disabled = (wizardIndex === 0);
+      document.getElementById("wizNextBtn").textContent =
+        (wizardIndex === WIZARD_STEPS.length - 1) ? "Review Outfit ✓" : "Next →";
+
+      const grid = document.getElementById("wizardGrid");
+      grid.innerHTML = "";
+
+      const filtered = appState.items.filter(item =>
+        item.status !== "retired" &&
+        step.categories.indexOf(item.category) !== -1 &&
+        matchesWeather(item)
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No active items for this step under the selected weather filter.</div>`;
+        return;
+      }
+      filtered.forEach(item => grid.appendChild(createClothingCard(item)));
+    }
+
+    function wizardStep(dir) {
+      if (wizardIndex + dir < 0) return;
+      if (wizardIndex + dir >= WIZARD_STEPS.length) {
+        switchTab("outfit");
+        return;
+      }
+      wizardIndex += dir;
+      renderWizard();
+    }
+
+    // 3. CURRENT OUTFIT
+    function setOutfitDisplay(mode) {
+      outfitDisplay = mode;
+      document.getElementById("view-photos-btn").classList.toggle("active", mode === "photos");
+      document.getElementById("view-list-btn").classList.toggle("active", mode === "list");
+      renderOutfit();
+    }
+
+    function clearOutfit() {
+      selectedIds.clear();
+      updateBadge();
+      renderOutfit();
+    }
+
+    function renderOutfit() {
+      const container = document.getElementById("outfitContainer");
+      container.innerHTML = "";
+
+      const selectedItems = appState.items
+        .filter(item => selectedIds.has(item.id) && item.status !== "retired")
+        .sort((a, b) => ALL_CATEGORIES.indexOf(a.category) - ALL_CATEGORIES.indexOf(b.category));
+
+      if (selectedItems.length === 0) {
+        container.innerHTML = `<div class="empty-state">No clothes selected yet.<br/>Use <strong>Closet</strong> or the <strong>&#129668; Wizard</strong> to build an outfit.</div>`;
+        return;
+      }
+
+      if (outfitDisplay === "photos") {
+        const grid = document.createElement("div");
+        grid.className = "outfit-photos-grid";
+        selectedItems.forEach(item => {
+          const mediaHTML = item.imageUrl
+            ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+            : `<span>${escapeHtml(item.emoji)}</span>`;
+          const card = document.createElement("div");
+          card.className = "clothing-card";
+          card.innerHTML = `
+            <div class="photo-box wide" style="background:${escapeHtml(item.bg)};">
+              <div class="photo-box-inner">${mediaHTML}</div>
+            </div>
+            <div class="card-info row-between">
+              <div style="min-width:0;">
+                <div class="card-title">${escapeHtml(item.name)}</div>
+                <div class="card-meta"><span>${escapeHtml(item.category)}</span></div>
+              </div>
+              <button class="remove-btn" onclick="toggleSelect(${item.id})">&#10005;</button>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+        container.appendChild(grid);
+      } else {
+        const list = document.createElement("div");
+        list.className = "outfit-list";
+        selectedItems.forEach(item => {
+          const mediaHTML = item.imageUrl
+            ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+            : `<span>${escapeHtml(item.emoji)}</span>`;
+          const row = document.createElement("div");
+          row.className = "outfit-list-item";
+          row.innerHTML = `
+            <div class="list-thumb" style="background:${escapeHtml(item.bg)};">${mediaHTML}</div>
+            <div style="flex-grow:1;min-width:0;">
+              <div class="card-title">${escapeHtml(item.name)}</div>
+              <div class="card-meta"><span>${escapeHtml(item.category)} &bull; ${escapeHtml(item.weather)}</span></div>
+            </div>
+            <button class="remove-btn" onclick="toggleSelect(${item.id})">&#10005;</button>
+          `;
+          list.appendChild(row);
+        });
+        container.appendChild(list);
+      }
+    }
+
+    function saveCurrentOutfit() {
+      const validIds = Array.from(selectedIds).filter(id => {
+        const it = appState.items.find(i => i.id === id);
+        return it && it.status !== "retired";
+      });
+      if (validIds.length === 0) {
+        showNotice("Select at least one active clothing item first.", true);
+        return;
+      }
+      const dateVal = document.getElementById("outfitDateInput").value || getLocalTodayISO();
+      const contextVal = document.getElementById("outfitContextInput").value;
+      const nameVal = document.getElementById("outfitNameInput").value.trim();
+
+      appState.savedOutfits.unshift({
+        id: Date.now(),
+        date: dateVal,
+        context: contextVal,
+        name: nameVal || `${contextVal} Outfit`,
+        itemIds: validIds
+      });
+
+      persist();
+      document.getElementById("outfitNameInput").value = "";
+      showNotice("Outfit saved to log!");
+      switchTab("history");
+    }
+
+    // 4. TOP FAVOURITES LISTS (Top 5 / Top 10 per category)
+    function setTopListCap(cap) {
+      appState.topListCap = cap === 10 ? 10 : 5;
+      persist();
+      renderTopLists();
+    }
+
+    function renderTopLists() {
+      const cap = appState.topListCap === 10 ? 10 : 5;
+      document.getElementById("top-cap-5").classList.toggle("active", cap === 5);
+      document.getElementById("top-cap-10").classList.toggle("active", cap === 10);
+
+      const container = document.getElementById("topListsContainer");
+      let html = "";
+      let totalFavs = 0;
+
+      ALL_CATEGORIES.forEach(cat => {
+        const favItems = appState.items
+          .filter(it => it.category === cat && it.favourite && it.status !== "retired")
+          .slice(0, cap);
+
+        if (favItems.length === 0) return;
+        totalFavs += favItems.length;
+
+        const rows = favItems.map((it, idx) => {
+          const media = it.imageUrl
+            ? `<img src="${escapeHtml(it.imageUrl)}" alt="${escapeHtml(it.name)}" />`
+            : escapeHtml(it.emoji);
+          return `
+            <div class="top-item-row" onclick="openItemHistory(${it.id})">
+              <div class="top-rank">#${idx + 1}</div>
+              <div class="list-thumb" style="width:32px;height:32px;font-size:17px;background:${escapeHtml(it.bg)};">${media}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="card-title">${escapeHtml(it.name)}</div>
+                <div class="card-meta"><span>${getWeatherEmoji(it.weather)} ${escapeHtml(it.weather)}</span></div>
+              </div>
+              <button class="fav-btn active" style="position:static;margin-left:6px;" onclick="event.stopPropagation(); toggleFavourite(${it.id})">★</button>
+            </div>
+          `;
+        }).join("");
+
+        html += `
+          <div class="top-cat-section">
+            <div class="top-cat-header">
+              <strong style="font-size:13px;">${escapeHtml(cat)}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">${favItems.length} / Top ${cap}</span>
+            </div>
+            ${rows}
+          </div>
+        `;
+      });
+
+      container.innerHTML = totalFavs > 0
+        ? html
+        : `<div class="empty-state">No favourite items yet.<br/>Tap the <strong>☆</strong> star on any item in your Closet to build your Top ${cap} lists.</div>`;
+    }
+
+    // 5. HISTORY LOG (Retired items stay full-color and normal!)
+    function resetHistoryFilter() {
+      document.getElementById("historyDateFilter").value = "";
+      document.getElementById("historySearchFilter").value = "";
+      renderHistory();
+    }
+
+    function loadOutfitToCurrent(outfitId) {
+      const found = appState.savedOutfits.find(o => o.id === outfitId);
+      if (!found) return;
+      const activeIds = found.itemIds.filter(id => {
+        const it = appState.items.find(i => i.id === id);
+        return it && it.status !== "retired";
+      });
+      const skipped = found.itemIds.length - activeIds.length;
+      selectedIds = new Set(activeIds);
+      updateBadge();
+      if (skipped > 0) {
+        showNotice(`Loaded outfit (${skipped} retired item${skipped > 1 ? "s" : ""} skipped).`);
+      }
+      switchTab("outfit");
+    }
+
+    function deleteSavedOutfit(outfitId) {
+      appState.savedOutfits = appState.savedOutfits.filter(o => o.id !== outfitId);
+      persist();
+      renderHistory();
+      showNotice("Outfit log entry deleted.");
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyContainer");
+      const dateFilter = document.getElementById("historyDateFilter").value;
+      const textFilter = document.getElementById("historySearchFilter").value.trim().toLowerCase();
+
+      const filtered = appState.savedOutfits.filter(o => {
+        const matchDate = !dateFilter || o.date === dateFilter;
+        const matchText = !textFilter ||
+          o.name.toLowerCase().indexOf(textFilter) !== -1 ||
+          o.context.toLowerCase().indexOf(textFilter) !== -1;
+        return matchDate && matchText;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No saved outfits found.</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      filtered.forEach(entry => {
+        const items = entry.itemIds
+          .map(id => appState.items.find(i => i.id === id))
+          .filter(Boolean);
+
+        // NOTE: Retired items intentionally render full-color and normal here.
+        const thumbsHTML = items.map(item => {
+          const inner = item.imageUrl
+            ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+            : escapeHtml(item.emoji);
+          return `<div class="mini-thumb" style="background:${escapeHtml(item.bg)};" title="${escapeHtml(item.name)}" onclick="openItemHistory(${item.id})">${inner}</div>`;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = "log-entry";
+        card.innerHTML = `
+          <div class="row-between">
+            <div style="min-width:0;">
+              <strong style="font-size:13px;">${escapeHtml(entry.name)}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(entry.date)}</div>
+            </div>
+            <span class="log-tag">${escapeHtml(entry.context)}</span>
+          </div>
+          <div class="mini-thumbs">${thumbsHTML}</div>
+          <div class="row-between" style="padding-top:6px;border-top:1px solid var(--border);">
+            <button class="icon-btn" style="font-size:11px;padding:4px 9px;" onclick="loadOutfitToCurrent(${entry.id})">Wear / Edit Again</button>
+            <button onclick="deleteSavedOutfit(${entry.id})" style="background:none;border:none;color:var(--danger);font-size:11px;cursor:pointer;">Delete</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // ITEM WEAR HISTORY MODAL
+    function openItemHistory(itemId) {
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById("itemHistoryTitle").textContent = `History: ${item.name}`;
+      document.getElementById("historyEditItemBtn").onclick = function () {
+        closeModal("itemHistoryModal");
+        openEditModal(itemId);
+      };
+
+      const statusNote = document.getElementById("itemHistoryStatusNote");
+      if (item.status === "retired") {
+        statusNote.innerHTML = `<div class="card-box" style="background:#f9fafb;margin-bottom:6px;font-size:12px;">
+          <strong>Status: Retired</strong> &mdash; ${escapeHtml(item.retiredReason || "Archived")}
+          ${item.retiredDate ? ` (${escapeHtml(item.retiredDate)})` : ""}
+        </div>`;
+      } else {
+        statusNote.innerHTML = "";
+      }
+
+      const content = document.getElementById("itemHistoryContent");
+      const matches = appState.savedOutfits.filter(o => o.itemIds.indexOf(itemId) !== -1);
+
+      if (matches.length === 0) {
+        content.innerHTML = `<div class="empty-state">This item hasn't been saved in any outfits yet.</div>`;
+      } else {
+        content.innerHTML = matches.map(o => {
+          const pairedItems = o.itemIds
+            .filter(id => id !== itemId)
+            .map(id => appState.items.find(i => i.id === id))
+            .filter(Boolean);
+          const pairedNames = pairedItems.map(p => `${escapeHtml(p.emoji)} ${escapeHtml(p.name)}`).join(", ") || "Worn alone";
+          return `
+            <div class="card-box">
+              <div class="row-between">
+                <strong style="font-size:12.5px;">${escapeHtml(o.date)} &mdash; ${escapeHtml(o.name)}</strong>
+                <span class="log-tag">${escapeHtml(o.context)}</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">
+                <strong>Worn with:</strong> ${pairedNames}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("itemHistoryModal").classList.add("open");
+    }
+
+    // EDIT / RETIRE ITEM MODAL
+    function openEditModal(itemId) {
+      const item = appState.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("editItemName").value = item.name;
+      document.getElementById("editItemCategory").value = item.category;
+      document.getElementById("editItemWeather").value = item.weather;
+      document.getElementById("editItemFavourite").checked = Boolean(item.favourite);
+      document.getElementById("editItemStatus").value = item.status === "retired" ? "retired" : "active";
+      document.getElementById("editRetiredReason").value = item.retiredReason || "Wore out";
+      document.getElementById("editRetiredDate").value = item.retiredDate || getLocalTodayISO();
+      toggleRetiredFields();
+
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function toggleRetiredFields() {
+      const isRetired = document.getElementById("editItemStatus").value === "retired";
+      document.getElementById("retiredFieldsWrap").style.display = isRetired ? "block" : "none";
+    }
+
+    function saveItemEdits() {
+      const id = Number(document.getElementById("editItemId").value);
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+
+      const newName = document.getElementById("editItemName").value.trim();
+      item.name = newName || item.name;
+      item.category = document.getElementById("editItemCategory").value;
+      item.weather = document.getElementById("editItemWeather").value;
+      item.favourite = document.getElementById("editItemFavourite").checked;
+
+      const newStatus = document.getElementById("editItemStatus").value;
+      item.status = newStatus;
+      if (newStatus === "retired") {
+        item.retiredReason = document.getElementById("editRetiredReason").value;
+        item.retiredDate = document.getElementById("editRetiredDate").value || getLocalTodayISO();
+        selectedIds.delete(item.id);
+        updateBadge();
+      } else {
+        item.retiredReason = "";
+        item.retiredDate = "";
+      }
+
+      persist();
+      closeModal("editModal");
+      renderCurrentTab();
+      showNotice(newStatus === "retired" ? "Item retired from active selections." : "Item updated.");
+    }
+
+    // SETTINGS MODAL
+    function openSettingsModal() {
+      renderSettingsModalContent();
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function renderSettingsModalContent() {
+      document.getElementById("settingsDeviceType").value = appState.deviceType;
+      document.getElementById("settingsOwnerLabel").value = appState.ownerLabel;
+
+      const kb = calculateStorageKB();
+      document.getElementById("storageUsedText").textContent = `${kb} KB`;
+      document.getElementById("storageWarning").style.display = kb > 3500 ? "block" : "none";
+
+      const list = document.getElementById("swapSettingsList");
+      list.innerHTML = ALL_CATEGORIES.map(cat => `
+        <label class="toggle-row">
+          <span><strong>${escapeHtml(cat)}</strong></span>
+          <input type="checkbox" ${appState.swapRules[cat] ? "checked" : ""} onchange="toggleSwapRule('${escapeHtml(cat)}', this.checked)" />
+        </label>
+      `).join("");
+    }
+
+    function toggleSwapRule(cat, val) {
+      appState.swapRules[cat] = val;
+      persist();
+    }
+
+    // ADD NEW ITEM MODAL
+    function openAddModal() {
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    async function addClothingItem() {
+      const fileInput = document.getElementById("photoInput");
+      const nameInput = document.getElementById("itemNameInput").value.trim();
+      const category = document.getElementById("categoryInput").value;
+      const weather = document.getElementById("weatherInput").value;
+      const isFav = document.getElementById("addFavouriteInput").checked;
+      const itemName = nameInput || `New ${category}`;
+      const saveBtn = document.getElementById("saveItemBtn");
+
+      const defaultEmojis = {
+        Shirts: "👕", Trousers: "👖", Jackets: "🧥",
+        Underwear: "🩲", Socks: "🧦", Shoes: "👟", Accessories: "⌚"
+      };
+
+      let compressedImageUrl = null;
+      if (fileInput.files && fileInput.files[0]) {
+        saveBtn.textContent = "Compressing...";
+        saveBtn.disabled = true;
+        try {
+          compressedImageUrl = await compressImageFile(fileInput.files[0], 360, 0.72);
+        } catch (err) {
+          showNotice("Could not process image.", true);
+        }
+        saveBtn.textContent = "Save Item";
+        saveBtn.disabled = false;
+      }
+
+      appState.items.unshift({
+        id: Date.now(),
+        name: itemName,
+        category: category,
+        weather: weather,
+        emoji: defaultEmojis[category] || "👕",
+        imageUrl: compressedImageUrl,
+        bg: "#e0f2fe",
+        favourite: isFav,
+        status: "active",
+        retiredReason: "",
+        retiredDate: ""
+      });
+
+      persist();
+      fileInput.value = "";
+      document.getElementById("itemNameInput").value = "";
+      document.getElementById("addFavouriteInput").checked = false;
+      closeModal("addModal");
+      renderCurrentTab();
+      showNotice("Item added to closet.");
+    }
+
+    // Boot
+    document.getElementById("outfitDateInput").value = getLocalTodayISO();
+    renderHeaderMeta();
+    applyDevicePreset(appState.deviceType, false);
+    buildCategoryBar();
+    updateBadge();
+    renderCloset();
+  </script>
+</body>
+</html>
